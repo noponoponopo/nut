@@ -1,0 +1,8 @@
+/nut
+dist/
+.nut/bin/
+.nut/cache/
+.nut/runs/
+.nut/history.jsonl
+.nut/report.md
+.DS_Store

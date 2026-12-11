@@ -1,0 +1,431 @@
+{
+  "version": 2,
+  "updated_at": "2026-12-11T23:32:55Z",
+  "reason": "raise source-lines budget to 18000 and add ReadBuildInfo version fallback",
+  "entries": {
+    "arch-logic-invariants": {
+      "name": "arch-logic-invariants",
+      "category": "verify",
+      "guarantee": "static",
+      "content_hash": "07b54e6a070e89aa",
+      "execution_hash": "c4751babe76356e0",
+      "fail_examples": 0
+    },
+    "canonical-decl-order": {
+      "name": "canonical-decl-order",
+      "category": "verify",
+      "guarantee": "static",
+      "content_hash": "d4c2f830944d3769",
+      "execution_hash": "8e85f9b409d4eec7",
+      "fail_examples": 1
+    },
+    "core-no-exec": {
+      "name": "core-no-exec",
+      "category": "verify",
+      "guarantee": "static",
+      "content_hash": "525826e0fdfa6075",
+      "execution_hash": "6e07ba8f039e4458",
+      "fail_examples": 1
+    },
+    "engine-no-upward-deps": {
+      "name": "engine-no-upward-deps",
+      "category": "verify",
+      "guarantee": "static",
+      "content_hash": "6a914dde2c329ff3",
+      "execution_hash": "072c5586795dc933",
+      "fail_examples": 1
+    },
+    "fail-closed-ir": {
+      "name": "fail-closed-ir",
+      "category": "verify",
+      "guarantee": "static",
+      "content_hash": "ecf53e497f10b419",
+      "execution_hash": "3283f748063e8900",
+      "fail_examples": 0
+    },
+    "go-unit-tests": {
+      "name": "go-unit-tests",
+      "category": "verify",
+      "guarantee": "test",
+      "content_hash": "28dee2d9d992df85",
+      "execution_hash": "0fd666073fa25e3e",
+      "fail_examples": 0
+    },
+    "go-vet": {
+      "name": "go-vet",
+      "category": "verify",
+      "guarantee": "type",
+      "content_hash": "22612749e4e622df",
+      "execution_hash": "82b6d2494de81da2",
+      "fail_examples": 0
+    },
+    "gofmt-clean": {
+      "name": "gofmt-clean",
+      "category": "verify",
+      "guarantee": "static",
+      "content_hash": "1d1f93532935e9cf",
+      "execution_hash": "3baab0fd6abd5c7e",
+      "fail_examples": 0
+    },
+    "gofmt-tests": {
+      "name": "gofmt-tests",
+      "category": "verify",
+      "guarantee": "static",
+      "content_hash": "9fe11755c483eb33",
+      "execution_hash": "6d112c0d8f95982a",
+      "fail_examples": 0
+    },
+    "import-grouping": {
+      "name": "import-grouping",
+      "category": "verify",
+      "guarantee": "static",
+      "content_hash": "ed79063b81ff4a36",
+      "execution_hash": "4c9363ae78f7aa7c",
+      "fail_examples": 1
+    },
+    "mcp-protocol-smoke": {
+      "name": "mcp-protocol-smoke",
+      "category": "verify",
+      "guarantee": "contract",
+      "content_hash": "5359ab3208ebb4ba",
+      "execution_hash": "18e72e0a35e48fc1",
+      "fail_examples": 0
+    },
+    "merge": {
+      "name": "merge",
+      "category": "operate",
+      "guarantee": "static",
+      "content_hash": "445b6e360ea98390",
+      "fail_examples": 0,
+      "gate_requires": [
+        "arch-logic-invariants",
+        "canonical-decl-order",
+        "core-no-exec",
+        "engine-no-upward-deps",
+        "fail-closed-ir",
+        "go-unit-tests",
+        "go-vet",
+        "gofmt-clean",
+        "gofmt-tests",
+        "import-grouping",
+        "mcp-protocol-smoke",
+        "no-code-comments",
+        "no-init-func",
+        "no-llm-api",
+        "no-naked-returns",
+        "nut-budgets",
+        "nut-state-retention",
+        "readable-file-size",
+        "readable-test-file-size",
+        "source-hygiene",
+        "spec-links",
+        "test-hygiene",
+        "test-suite-structure",
+        "version-info",
+        "zero-external-deps"
+      ]
+    },
+    "no-code-comments": {
+      "name": "no-code-comments",
+      "category": "verify",
+      "guarantee": "static",
+      "content_hash": "a068b69a91a4cbfe",
+      "execution_hash": "6cce5a884e61df58",
+      "fail_examples": 1
+    },
+    "no-init-func": {
+      "name": "no-init-func",
+      "category": "verify",
+      "guarantee": "static",
+      "content_hash": "2837d67d966f651b",
+      "execution_hash": "afc4ebaa7760d9a0",
+      "fail_examples": 1
+    },
+    "no-llm-api": {
+      "name": "no-llm-api",
+      "category": "verify",
+      "guarantee": "static",
+      "content_hash": "b1d3a9cd0dac37c1",
+      "execution_hash": "c757a79abff67da9",
+      "fail_examples": 1
+    },
+    "no-naked-returns": {
+      "name": "no-naked-returns",
+      "category": "verify",
+      "guarantee": "static",
+      "content_hash": "ea972c23fab200fd",
+      "execution_hash": "15c22d65c60565db",
+      "fail_examples": 1
+    },
+    "nut-budgets": {
+      "name": "nut-budgets",
+      "category": "evaluate",
+      "guarantee": "static",
+      "content_hash": "9ff10785761eddb8",
+      "fail_examples": 0,
+      "budgets": {
+        "bench-depgraph-ns:\u003c=": {
+          "op": "\u003c=",
+          "value": 2000000,
+          "unit": "ns",
+          "exact_value": "2000000"
+        },
+        "bench-docs-links-ns:\u003c=": {
+          "op": "\u003c=",
+          "value": 300000,
+          "unit": "ns",
+          "exact_value": "300000"
+        },
+        "bench-enforce-ns:\u003c=": {
+          "op": "\u003c=",
+          "value": 100000,
+          "unit": "ns",
+          "exact_value": "100000"
+        },
+        "bench-export-ns:\u003c=": {
+          "op": "\u003c=",
+          "value": 100000,
+          "unit": "ns",
+          "exact_value": "100000"
+        },
+        "bench-glob-ns:\u003c=": {
+          "op": "\u003c=",
+          "value": 20000,
+          "unit": "ns",
+          "exact_value": "20000"
+        },
+        "bench-glob-scan-ns:\u003c=": {
+          "op": "\u003c=",
+          "value": 1000000,
+          "unit": "ns",
+          "exact_value": "1000000"
+        },
+        "bench-imports-ns:\u003c=": {
+          "op": "\u003c=",
+          "value": 250000,
+          "unit": "ns",
+          "exact_value": "250000"
+        },
+        "bench-logic-ns:\u003c=": {
+          "op": "\u003c=",
+          "value": 25000,
+          "unit": "ns",
+          "exact_value": "25000"
+        },
+        "bench-matrix-ns:\u003c=": {
+          "op": "\u003c=",
+          "value": 60000,
+          "unit": "ns",
+          "exact_value": "60000"
+        },
+        "bench-parse-ns:\u003c=": {
+          "op": "\u003c=",
+          "value": 200000,
+          "unit": "ns",
+          "exact_value": "200000"
+        },
+        "bench-pattern-ns:\u003c=": {
+          "op": "\u003c=",
+          "value": 150000,
+          "unit": "ns",
+          "exact_value": "150000"
+        },
+        "bench-ratchet-ns:\u003c=": {
+          "op": "\u003c=",
+          "value": 150000,
+          "unit": "ns",
+          "exact_value": "150000"
+        },
+        "bench-structured-ns:\u003c=": {
+          "op": "\u003c=",
+          "value": 50000,
+          "unit": "ns",
+          "exact_value": "50000"
+        },
+        "bench-verify-ns:\u003c=": {
+          "op": "\u003c=",
+          "value": 2500000,
+          "unit": "ns",
+          "exact_value": "2500000"
+        },
+        "bench-yaml-ns:\u003c=": {
+          "op": "\u003c=",
+          "value": 50000,
+          "unit": "ns",
+          "exact_value": "50000"
+        },
+        "binary-gzip-size:\u003c=": {
+          "op": "\u003c=",
+          "value": 6,
+          "unit": "MB",
+          "exact_value": "6"
+        },
+        "binary-size:\u003c=": {
+          "op": "\u003c=",
+          "value": 15,
+          "unit": "MB",
+          "exact_value": "15"
+        },
+        "cli-max-rss:\u003c=": {
+          "op": "\u003c=",
+          "value": 128,
+          "unit": "MB",
+          "exact_value": "128"
+        },
+        "cli-startup:\u003c=": {
+          "op": "\u003c=",
+          "value": 100,
+          "unit": "ms",
+          "exact_value": "100"
+        },
+        "quick-gate-latency:\u003c=": {
+          "op": "\u003c=",
+          "value": 500,
+          "unit": "ms",
+          "exact_value": "500"
+        },
+        "source-lines:\u003c=": {
+          "op": "\u003c=",
+          "value": 18000,
+          "unit": "",
+          "exact_value": "18000"
+        },
+        "source-size:\u003c=": {
+          "op": "\u003c=",
+          "value": 450,
+          "unit": "KB",
+          "exact_value": "450"
+        },
+        "test-latency:\u003c=": {
+          "op": "\u003c=",
+          "value": 10,
+          "unit": "s",
+          "exact_value": "10"
+        },
+        "validate-latency:\u003c=": {
+          "op": "\u003c=",
+          "value": 100,
+          "unit": "ms",
+          "exact_value": "100"
+        }
+      }
+    },
+    "nut-objectives": {
+      "name": "nut-objectives",
+      "category": "evaluate",
+      "guarantee": "static",
+      "content_hash": "424030c0ea5ac40d",
+      "fail_examples": 0
+    },
+    "nut-state-retention": {
+      "name": "nut-state-retention",
+      "category": "verify",
+      "guarantee": "static",
+      "content_hash": "5bd8397e5e68469e",
+      "execution_hash": "5b66f94917bfe77a",
+      "fail_examples": 1
+    },
+    "parser-literate-spec": {
+      "name": "parser-literate-spec",
+      "category": "verify",
+      "guarantee": "test",
+      "content_hash": "69c7863a075fc751",
+      "execution_hash": "2f025ac656a3f194",
+      "fail_examples": 0
+    },
+    "quick": {
+      "name": "quick",
+      "category": "operate",
+      "guarantee": "static",
+      "content_hash": "4b3985c936e61e6c",
+      "fail_examples": 0,
+      "gate_requires": [
+        "arch-logic-invariants",
+        "canonical-decl-order",
+        "core-no-exec",
+        "engine-no-upward-deps",
+        "fail-closed-ir",
+        "gofmt-clean",
+        "gofmt-tests",
+        "import-grouping",
+        "no-code-comments",
+        "no-init-func",
+        "no-llm-api",
+        "no-naked-returns",
+        "nut-state-retention",
+        "readable-file-size",
+        "readable-test-file-size",
+        "source-hygiene",
+        "spec-links",
+        "test-hygiene",
+        "test-suite-structure",
+        "version-info",
+        "zero-external-deps"
+      ]
+    },
+    "readable-file-size": {
+      "name": "readable-file-size",
+      "category": "verify",
+      "guarantee": "contract",
+      "content_hash": "fb8b06a606bb316a",
+      "execution_hash": "78af3295f099c3a6",
+      "fail_examples": 0
+    },
+    "readable-test-file-size": {
+      "name": "readable-test-file-size",
+      "category": "verify",
+      "guarantee": "contract",
+      "content_hash": "e07a887c1c96f581",
+      "execution_hash": "845d44299d58385f",
+      "fail_examples": 0
+    },
+    "source-hygiene": {
+      "name": "source-hygiene",
+      "category": "verify",
+      "guarantee": "contract",
+      "content_hash": "019c1a817fce7395",
+      "execution_hash": "a6bb0631f4765734",
+      "fail_examples": 0
+    },
+    "spec-links": {
+      "name": "spec-links",
+      "category": "verify",
+      "guarantee": "contract",
+      "content_hash": "bb680366b239fb53",
+      "execution_hash": "7bc57acd99c4759c",
+      "fail_examples": 0
+    },
+    "test-hygiene": {
+      "name": "test-hygiene",
+      "category": "verify",
+      "guarantee": "contract",
+      "content_hash": "a38e5e42a0f9c9f4",
+      "execution_hash": "60c2842cf9208b73",
+      "fail_examples": 0
+    },
+    "test-suite-structure": {
+      "name": "test-suite-structure",
+      "category": "verify",
+      "guarantee": "static",
+      "content_hash": "3a8329cd5abc6dd4",
+      "execution_hash": "dd85b5b7059a69d4",
+      "fail_examples": 0
+    },
+    "version-info": {
+      "name": "version-info",
+      "category": "enforce",
+      "guarantee": "type",
+      "content_hash": "972eb8103393e3ca",
+      "execution_hash": "475896d91b902f3c",
+      "fail_examples": 0
+    },
+    "zero-external-deps": {
+      "name": "zero-external-deps",
+      "category": "verify",
+      "guarantee": "static",
+      "content_hash": "054c4183bcd2de82",
+      "execution_hash": "66cf5d94fa9dd818",
+      "fail_examples": 1
+    }
+  }
+}

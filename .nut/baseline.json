@@ -1,0 +1,106 @@
+{
+  "updated_at": "2026-12-11T23:33:06Z",
+  "env_fingerprint": "darwin/arm64/cpu10/go1.25.1",
+  "metrics": {
+    "bench-depgraph-ns": {
+      "value": 378889,
+      "unit": "ns"
+    },
+    "bench-docs-links-ns": {
+      "value": 36063,
+      "unit": "ns"
+    },
+    "bench-enforce-ns": {
+      "value": 15564,
+      "unit": "ns"
+    },
+    "bench-export-ns": {
+      "value": 13727,
+      "unit": "ns"
+    },
+    "bench-glob-ns": {
+      "value": 2307,
+      "unit": "ns"
+    },
+    "bench-glob-scan-ns": {
+      "value": 225852,
+      "unit": "ns"
+    },
+    "bench-imports-ns": {
+      "value": 21815,
+      "unit": "ns"
+    },
+    "bench-logic-ns": {
+      "value": 549.8,
+      "unit": "ns"
+    },
+    "bench-matrix-ns": {
+      "value": 5217,
+      "unit": "ns"
+    },
+    "bench-parse-ns": {
+      "value": 19285,
+      "unit": "ns"
+    },
+    "bench-pattern-ns": {
+      "value": 2066,
+      "unit": "ns"
+    },
+    "bench-ratchet-ns": {
+      "value": 24053,
+      "unit": "ns"
+    },
+    "bench-structured-ns": {
+      "value": 2872,
+      "unit": "ns"
+    },
+    "bench-verify-ns": {
+      "value": 360247,
+      "unit": "ns"
+    },
+    "bench-yaml-ns": {
+      "value": 4479,
+      "unit": "ns"
+    },
+    "binary-gzip-size": {
+      "value": 3.185201644897461,
+      "unit": "MB"
+    },
+    "binary-size": {
+      "value": 5.615251541137695,
+      "unit": "MB"
+    },
+    "cli-max-rss": {
+      "value": 6.1875,
+      "unit": "MB"
+    },
+    "cli-startup": {
+      "value": 7.586,
+      "unit": "ms"
+    },
+    "quick-gate-latency": {
+      "value": 101.37,
+      "unit": "ms"
+    },
+    "source-files": {
+      "value": 44,
+      "unit": "files"
+    },
+    "source-lines": {
+      "value": 16292,
+      "unit": "lines"
+    },
+    "source-size": {
+      "value": 430.259765625,
+      "unit": "KB"
+    },
+    "test-latency": {
+      "value": 178.026,
+      "unit": "ms"
+    },
+    "validate-latency": {
+      "value": 9.017,
+      "unit": "ms"
+    }
+  }
+}
