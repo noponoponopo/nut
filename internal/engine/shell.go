@@ -9,10 +9,10 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/noponoponopo/nut/internal/ir"
@@ -83,7 +83,11 @@ func RedactSecrets(text string, extraPatterns []string) string {
 func BuildProcessEnv(block ir.RawBlock, extraEnv map[string]string) []string {
 	envMap := make(map[string]string)
 	if block.HasFlag("isolate-env") {
-		for _, k := range []string{"PATH", "HOME", "TMPDIR", "USER", "LANG"} {
+		keep := []string{"PATH", "HOME", "TMPDIR", "USER", "LANG"}
+		if runtime.GOOS == "windows" {
+			keep = append(keep, "COMSPEC", "SystemRoot", "TEMP", "TMP", "USERPROFILE")
+		}
+		for _, k := range keep {
 			if v, ok := os.LookupEnv(k); ok {
 				envMap[k] = v
 			}
@@ -116,20 +120,6 @@ func BuildProcessEnv(block ir.RawBlock, extraEnv map[string]string) []string {
 		env = append(env, k+"="+envMap[k])
 	}
 	return env
-}
-
-func ShellCommandContext(ctx context.Context, command string) *exec.Cmd {
-	cmd := exec.CommandContext(ctx, "sh", "-c", command)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	cmd.Cancel = func() error {
-		err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-		if errors.Is(err, syscall.ESRCH) {
-			return os.ErrProcessDone
-		}
-		return err
-	}
-	cmd.WaitDelay = time.Second
-	return cmd
 }
 
 func RunShellCommand(cmd *exec.Cmd) error {
@@ -356,26 +346,9 @@ func trimBytes(s string, max int) string {
 }
 
 func startServiceWithHealthcheck(workDir string, env []string, serviceCmd, healthCmd string, timeout time.Duration) (func(), error) {
-	svc := exec.Command("sh", "-c", serviceCmd)
-	svc.Dir = workDir
-	svc.Env = env
-	svc.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	if err := svc.Start(); err != nil {
-		return nil, fmt.Errorf("failed to start service: %w", err)
-	}
-	cleanup := func() {
-		_ = syscall.Kill(-svc.Process.Pid, syscall.SIGTERM)
-		done := make(chan struct{})
-		go func() {
-			_ = svc.Wait()
-			close(done)
-		}()
-		select {
-		case <-done:
-		case <-time.After(time.Second):
-		}
-		_ = syscall.Kill(-svc.Process.Pid, syscall.SIGKILL)
-		<-done
+	cleanup, err := startServiceProcess(workDir, env, serviceCmd)
+	if err != nil {
+		return nil, err
 	}
 
 	if healthCmd != "" {

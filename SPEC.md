@@ -3,36 +3,36 @@
 **Markdown で仕様書を書くノリで、プロジェクト固有の「構造的強制・機械的検査・ベンチマーク・後退防止・自動化」を一元的に構築・実行する処理系。**
 
 <!-- nut:status -->
-> **nut status**: `PASS` | updated: `2026-12-11T23:33:30Z` | duration: `8273.3ms`
+> **nut status**: `PASS` | updated: `2026-12-11T23:47:27Z` | duration: `10343.3ms`
 
 <!-- nut:checks -->
 | Check | Status | Guarantee | Engine | Summary |
 | --- | --- | --- | --- | --- |
-| `no-code-comments` | **PASS** | `static` | `custom:gostyle-check` | Command succeeded (42ms) |
+| `no-code-comments` | **PASS** | `static` | `custom:gostyle-check` | Command succeeded (46ms) |
 | `canonical-decl-order` | **PASS** | `static` | `custom:gostyle-check` | Command succeeded (46ms) |
-| `import-grouping` | **PASS** | `static` | `custom:gostyle-check` | Command succeeded (43ms) |
+| `import-grouping` | **PASS** | `static` | `custom:gostyle-check` | Command succeeded (45ms) |
 | `no-naked-returns` | **PASS** | `static` | `custom:gostyle-check` | Command succeeded (41ms) |
-| `no-init-func` | **PASS** | `static` | `custom:gostyle-check` | Command succeeded (35ms) |
+| `no-init-func` | **PASS** | `static` | `custom:gostyle-check` | Command succeeded (45ms) |
 | `test-suite-structure` | **PASS** | `static` | `builtin:logic` | Verified 8 logic formula(s) across 29 file(s) |
 | `test-hygiene` | **PASS** | `contract` | `builtin:fs` | Checked filesystem hygiene across 29 file(s), 0 violations |
 | `readable-test-file-size` | **PASS** | `contract` | `builtin:structured` | Checked 29 file(s), 0 structural violations |
-| `gofmt-tests` | **PASS** | `static` | `custom:gofmt-check` | Command succeeded (26ms) |
+| `gofmt-tests` | **PASS** | `static` | `custom:gofmt-check` | Command succeeded (24ms) |
 | `nut-state-retention` | **PASS** | `static` | `builtin:pattern` | Checked 1 file(s), 0 violations |
 | `version-info` | **PASS** | `type` | `builtin:tangle` | Enforced file in sync: internal/ir/version.go |
-| `parser-literate-spec` | **PASS** | `test` | `builtin:shell` | Command succeeded (333ms) |
+| `parser-literate-spec` | **PASS** | `test` | `builtin:shell` | Command succeeded (148ms) |
 | `zero-external-deps` | **PASS** | `static` | `builtin:pattern` | Checked 1 file(s), 0 violations |
-| `no-llm-api` | **PASS** | `static` | `builtin:pattern` | Checked 44 file(s), 0 violations |
+| `no-llm-api` | **PASS** | `static` | `builtin:pattern` | Checked 48 file(s), 0 violations |
 | `fail-closed-ir` | **PASS** | `static` | `builtin:pattern` | Checked 1 file(s), 0 violations |
 | `core-no-exec` | **PASS** | `static` | `builtin:imports` | Verified imports across 6 file(s), 0 violations |
-| `engine-no-upward-deps` | **PASS** | `static` | `builtin:imports` | Verified imports across 18 file(s), 0 violations |
-| `source-hygiene` | **PASS** | `contract` | `builtin:fs` | Checked filesystem hygiene across 44 file(s), 0 violations |
+| `engine-no-upward-deps` | **PASS** | `static` | `builtin:imports` | Verified imports across 20 file(s), 0 violations |
+| `source-hygiene` | **PASS** | `contract` | `builtin:fs` | Checked filesystem hygiene across 48 file(s), 0 violations |
 | `spec-links` | **PASS** | `contract` | `builtin:docs` | Verified docs/contracts across 1 file(s), 0 issues |
-| `readable-file-size` | **PASS** | `contract` | `builtin:structured` | Checked 44 file(s), 0 structural violations |
-| `arch-logic-invariants` | **PASS** | `static` | `builtin:logic` | Verified 3 logic formula(s) across 44 file(s) |
-| `gofmt-clean` | **PASS** | `static` | `custom:gofmt-check` | Command succeeded (50ms) |
-| `go-vet` | **PASS** | `type` | `builtin:shell` | Command succeeded (177ms) |
-| `go-unit-tests` | **PASS** | `test` | `builtin:shell` | Command succeeded (150ms) |
-| `mcp-protocol-smoke` | **PASS** | `contract` | `builtin:shell` | Command succeeded (11ms) |
+| `readable-file-size` | **PASS** | `contract` | `builtin:structured` | Checked 48 file(s), 0 structural violations |
+| `arch-logic-invariants` | **PASS** | `static` | `builtin:logic` | Verified 3 logic formula(s) across 48 file(s) |
+| `gofmt-clean` | **PASS** | `static` | `custom:gofmt-check` | Command succeeded (52ms) |
+| `go-vet` | **PASS** | `type` | `builtin:shell` | Command succeeded (225ms) |
+| `go-unit-tests` | **PASS** | `test` | `builtin:shell` | Command succeeded (1317ms) |
+| `mcp-protocol-smoke` | **PASS** | `contract` | `builtin:shell` | Command succeeded (14ms) |
 
 - **Self-Tests**: 20 / 20 passed
 <!-- /nut:checks -->
@@ -40,34 +40,34 @@
 <!-- nut:metrics -->
 | Metric | Value | Median / P95 | Status |
 | --- | --- | --- | --- |
-| `bench-parse-ns` | **11046.00 ns** | - | `PASS` |
-| `bench-matrix-ns` | **3765.00 ns** | - | `PASS` |
-| `bench-glob-ns` | **1648.00 ns** | - | `PASS` |
-| `bench-glob-scan-ns` | **201013.00 ns** | - | `PASS` |
-| `bench-imports-ns` | **20718.00 ns** | - | `PASS` |
-| `bench-pattern-ns` | **2206.00 ns** | - | `PASS` |
-| `bench-structured-ns` | **1695.00 ns** | - | `PASS` |
-| `bench-yaml-ns` | **4551.00 ns** | - | `PASS` |
-| `bench-depgraph-ns` | **368666.00 ns** | - | `PASS` |
-| `bench-logic-ns` | **592.70 ns** | - | `PASS` |
-| `bench-docs-links-ns` | **36228.00 ns** | - | `PASS` |
-| `bench-enforce-ns` | **15340.00 ns** | - | `PASS` |
-| `bench-verify-ns` | **346906.00 ns** | - | `PASS` |
-| `bench-ratchet-ns` | **23286.00 ns** | - | `PASS` |
-| `bench-export-ns` | **9784.00 ns** | - | `PASS` |
-| `cli-startup` | **5.76 ms** | 5.76 / 5.83 ms (CV 0.03) | `PASS` |
-| `validate-latency` | **6.09 ms** | 6.09 / 6.15 ms (CV 0.02) | `PASS` |
-| `quick-gate-latency` | **94.37 ms** | 94.37 / 108.42 ms (CV 0.10) | `PASS` |
-| `test-latency` | **171.99 ms** | 171.99 / 199.60 ms (CV 0.12) | `PASS` |
-| `cli-max-rss` | **6.11 MB** | - | `PASS` |
+| `bench-parse-ns` | **9840.00 ns** | - | `PASS` |
+| `bench-matrix-ns` | **3648.00 ns** | - | `PASS` |
+| `bench-glob-ns` | **1599.00 ns** | - | `PASS` |
+| `bench-glob-scan-ns` | **179705.00 ns** | - | `PASS` |
+| `bench-imports-ns` | **17956.00 ns** | - | `PASS` |
+| `bench-pattern-ns` | **1917.00 ns** | - | `PASS` |
+| `bench-structured-ns` | **1673.00 ns** | - | `PASS` |
+| `bench-yaml-ns` | **4024.00 ns** | - | `PASS` |
+| `bench-depgraph-ns` | **442611.00 ns** | - | `PASS` |
+| `bench-logic-ns` | **478.80 ns** | - | `PASS` |
+| `bench-docs-links-ns` | **31009.00 ns** | - | `PASS` |
+| `bench-enforce-ns` | **13621.00 ns** | - | `PASS` |
+| `bench-verify-ns` | **323358.00 ns** | - | `PASS` |
+| `bench-ratchet-ns` | **19534.00 ns** | - | `PASS` |
+| `bench-export-ns` | **10816.00 ns** | - | `PASS` |
+| `cli-startup` | **6.12 ms** | 6.12 / 6.48 ms (CV 0.04) | `PASS` |
+| `validate-latency` | **6.29 ms** | 6.29 / 6.50 ms (CV 0.05) | `PASS` |
+| `quick-gate-latency` | **83.37 ms** | 83.37 / 83.96 ms (CV 0.02) | `PASS` |
+| `test-latency` | **182.06 ms** | 182.06 / 184.23 ms (CV 0.05) | `PASS` |
+| `cli-max-rss` | **6.17 MB** | - | `PASS` |
 | `binary-size` | **5.62 MB** | - | `PASS` |
 | `binary-gzip-size` | **3.19 MB** | - | `PASS` |
-| `source-size` | **430.26 KB** | - | `PASS` |
-| `source-lines` | **16292.00 lines** | - | `PASS` |
-| `source-files` | **44.00 files** | - | `PASS` |
+| `source-size` | **432.46 KB** | - | `PASS` |
+| `source-lines` | **16403.00 lines** | - | `PASS` |
+| `source-files` | **48.00 files** | - | `PASS` |
 
 - **Evaluate `nut-budgets`** (`PASS`): Evaluated 24 constraint(s): PASS
-- **Evaluate `nut-objectives`** (`PASS`): Objectives (21): pareto-tradeoff (+14 / -4 vs baseline)
+- **Evaluate `nut-objectives`** (`PASS`): Objectives (21): pareto-tradeoff (+17 / -4 vs baseline)
 <!-- /nut:metrics -->
 <!-- /nut:status -->
 

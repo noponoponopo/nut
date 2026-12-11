@@ -5,7 +5,7 @@ Markdown で仕様書を書く感覚で、プロジェクト固有の検査・�
 
 ## Install
 
-対応環境: macOS / Linux（amd64 / arm64）。
+対応環境: macOS / Linux / Windows（amd64 / arm64）。
 
 ### mise
 

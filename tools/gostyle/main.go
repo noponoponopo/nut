@@ -123,6 +123,9 @@ func checkNoCodeComments(fset *token.FileSet, path string, file *ast.File) []vio
 	var vs []violation
 	for _, cg := range file.Comments {
 		for _, c := range cg.List {
+			if strings.HasPrefix(c.Text, "//go:build ") {
+				continue
+			}
 			vs = append(vs, violation{
 				file:    path,
 				line:    fset.Position(c.Pos()).Line,

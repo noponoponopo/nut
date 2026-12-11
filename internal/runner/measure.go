@@ -13,11 +13,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/noponoponopo/nut/internal/engine"
@@ -495,7 +493,7 @@ func measureMaxRSS(ctx *SpecContext, b ir.RawBlock, command string, globalEnv ma
 	if unit == "" {
 		unit = "MB"
 	}
-	execRSS := func() (float64, error) {
+	execRSS := func() (float64, bool, error) {
 		cctx, cancel := context.WithTimeout(context.Background(), timeout)
 		defer cancel()
 		cmd := engine.ShellCommandContext(cctx, command)
@@ -503,34 +501,38 @@ func measureMaxRSS(ctx *SpecContext, b ir.RawBlock, command string, globalEnv ma
 		cmd.Env = env
 		if err := engine.RunShellCommand(cmd); err != nil {
 			if errors.Is(cctx.Err(), context.DeadlineExceeded) {
-				return 0, fmt.Errorf("max-rss command timed out after %s", timeout)
+				return 0, true, fmt.Errorf("max-rss command timed out after %s", timeout)
 			}
-			return 0, err
+			return 0, true, err
 		}
-		var rssBytes int64
-		if ru, ok := cmd.ProcessState.SysUsage().(*syscall.Rusage); ok {
-			if runtime.GOOS == "darwin" {
-				rssBytes = ru.Maxrss
-			} else {
-				rssBytes = ru.Maxrss * 1024
-			}
+		rssBytes, supported, err := extractMaxRSSBytes(cmd.ProcessState)
+		if err != nil {
+			return 0, supported, err
 		}
 		val, ok := ConvertUnit(float64(rssBytes), "B", unit)
 		if !ok {
-			return 0, fmt.Errorf("invalid size unit %q", unit)
+			return 0, true, fmt.Errorf("invalid size unit %q", unit)
 		}
-		return val, nil
+		return val, true, nil
 	}
 	for i := 0; i < warmup; i++ {
-		if _, err := execRSS(); err != nil {
-			return ir.MetricSample{Name: b.Name, Status: ir.StatusError, Engine: "builtin:max-rss", Location: b.Location, Error: fmt.Sprintf("warmup failed: %v", err)}
+		if _, supported, err := execRSS(); err != nil {
+			status := ir.StatusError
+			if !supported {
+				status = ir.StatusUnsupported
+			}
+			return ir.MetricSample{Name: b.Name, Status: status, Engine: "builtin:max-rss", Location: b.Location, Error: fmt.Sprintf("warmup failed: %v", err)}
 		}
 	}
 	samples := make([]float64, 0, runs)
 	for i := 0; i < runs; i++ {
-		v, err := execRSS()
+		v, supported, err := execRSS()
 		if err != nil {
-			return ir.MetricSample{Name: b.Name, Status: ir.StatusError, Engine: "builtin:max-rss", Location: b.Location, Error: err.Error()}
+			status := ir.StatusError
+			if !supported {
+				status = ir.StatusUnsupported
+			}
+			return ir.MetricSample{Name: b.Name, Status: status, Engine: "builtin:max-rss", Location: b.Location, Error: err.Error()}
 		}
 		samples = append(samples, v)
 	}
