@@ -108,6 +108,12 @@ func ValidateSpec(ctx *SpecContext) ValidationReport {
 			}
 		}
 
+		for _, synRef := range splitCSV(b.Fields["import-syntax"]) {
+			if _, ok := ctx.ImportSyntaxes[strings.ToLower(synRef)]; !ok {
+				rep.Errors = append(rep.Errors, fmt.Sprintf("%s:%d: block %q references unknown import-syntax %q", b.Location.File, b.Location.Line, b.Name, synRef))
+			}
+		}
+
 		for _, dep := range dependencies(b) {
 			target, ok := ctx.BlocksByName[dep]
 			if !ok || (isVerification(b) && !isVerification(target)) {

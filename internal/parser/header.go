@@ -25,7 +25,7 @@ var keywordToCategory = map[string]ir.BlockCategory{
 
 	"define": ir.CategoryDefine, "def": ir.CategoryDefine, "set": ir.CategoryDefine,
 	"files": ir.CategoryDefine, "dataset": ir.CategoryDefine, "env": ir.CategoryDefine,
-	"engine": ir.CategoryDefine, "plugin": ir.CategoryDefine,
+	"engine": ir.CategoryDefine, "plugin": ir.CategoryDefine, "import-syntax": ir.CategoryDefine,
 
 	"enforce": ir.CategoryEnforce, "generate": ir.CategoryEnforce, "gen": ir.CategoryEnforce,
 	"export": ir.CategoryEnforce, "tangle": ir.CategoryEnforce, "schema": ir.CategoryEnforce,
@@ -57,10 +57,11 @@ var knownFieldKeys = map[string]bool{
 	"no-default-ignore": true,
 	"via":               true, "engine": true, "lang": true, "language": true,
 	"pattern": true, "regex": true, "match": true, "multiline": true,
-	"ignore-comments": true, "ignore-strings": true,
+	"ignore-comments": true, "ignore-strings": true, "comment-syntax": true,
 	"forbid": true, "forbid-import": true, "forbid import": true, "no-import": true,
 	"allow-import": true, "allow import": true, "no-cycles": true,
 	"forbid-transitive-import": true, "entrypoint": true, "forbid-internal-import": true,
+	"root": true, "import-syntax": true,
 	"require": true, "contains": true, "not-contains": true, "exists": true,
 	"run": true, "cmd": true, "command": true, "cwd": true, "env": true,
 	"timeout": true, "guarantee": true, "level": true, "severity": true,

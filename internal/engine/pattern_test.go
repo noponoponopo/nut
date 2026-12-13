@@ -49,10 +49,34 @@ func TestPatternSnippetContainsAndNotContains(t *testing.T) {
 			"not-contains": {"FORBIDDEN"},
 		},
 	}
-	if findings, err := TestPatternSnippet(blk, "const StatusPass = 1\n"); err != nil || len(findings) != 0 {
+	if findings, err := TestPatternSnippet(blk, "", "const StatusPass = 1\n"); err != nil || len(findings) != 0 {
 		t.Fatalf("expected pass, got findings=%+v err=%v", findings, err)
 	}
-	if findings, err := TestPatternSnippet(blk, "const FORBIDDEN = 1\n"); err != nil || len(findings) != 2 {
+	if findings, err := TestPatternSnippet(blk, "", "const FORBIDDEN = 1\n"); err != nil || len(findings) != 2 {
 		t.Fatalf("expected 2 findings (missing required + forbidden), got findings=%+v err=%v", findings, err)
+	}
+}
+
+func TestRunPatternCheckCommentSyntaxDefaultsAndOverride(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "a.rs"), "pub fn f() { let _ = r#\"ok\"#; bad_call(); }\n")
+	writeFile(t, filepath.Join(dir, "q.sql"), "-- bad_call() in sql comment\nSELECT 1;\n")
+
+	rustBlk := ir.RawBlock{
+		Name:   "rust-no-bad",
+		Fields: map[string][]string{"ignore-comments": {"true"}, "ignore-strings": {"true"}},
+		Lines:  []string{"bad_call"},
+	}
+	if res := RunPatternCheck(dir, rustBlk, []string{"a.rs"}, ir.GuaranteeStatic); res.Status != ir.StatusFail {
+		t.Fatalf("expected # in .rs not to mask bad_call(), got %+v", res)
+	}
+
+	sqlBlk := ir.RawBlock{
+		Name:   "sql-no-bad",
+		Fields: map[string][]string{"ignore-comments": {"true"}, "comment-syntax": {"--"}},
+		Lines:  []string{"bad_call"},
+	}
+	if res := RunPatternCheck(dir, sqlBlk, []string{"q.sql"}, ir.GuaranteeStatic); res.Status != ir.StatusPass {
+		t.Fatalf("expected -- comment in .sql to be ignored, got %+v", res)
 	}
 }

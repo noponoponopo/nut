@@ -46,7 +46,7 @@ func BenchmarkPatternScan(b *testing.B) {
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		findings, err := TestPatternSnippet(block, sample)
+		findings, err := TestPatternSnippet(block, "", sample)
 		if err != nil || len(findings) != 0 {
 			b.Fatalf("unexpected result: findings=%d err=%v", len(findings), err)
 		}

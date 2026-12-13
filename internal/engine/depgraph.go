@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -25,15 +26,8 @@ type tsConfigData struct {
 	} `json:"compilerOptions"`
 }
 
-var resolveExtensions = [...]string{
-	".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs",
-	".vue", ".svelte", ".go", ".py", ".rs",
-	"/index.ts", "/index.tsx", "/index.js", "/index.jsx", "/index.mjs", "/index.mts",
-	"/__init__.py", "/mod.rs",
-}
-
 func BuildDepGraph(cwd string, files []string, aliases map[string][]string) *DepGraph {
-	return buildDepGraphFromImports(cwd, files, aliases, nil)
+	return buildDepGraph(cwd, files, nil, newImportResolver(files, aliases, nil))
 }
 
 func DetectCycles(g *DepGraph) []ir.Finding {
@@ -148,7 +142,7 @@ func CheckEntrypointBoundaries(cwd string, files []string, aliases map[string][]
 		}
 		preExtracted[norm] = ExtractImports(string(data))
 	}
-	return checkEntrypointBoundariesFromImports(files, aliases, entrypoints, preExtracted)
+	return checkEntrypointBoundariesFromImports(cwd, files, entrypoints, preExtracted, newImportResolver(files, aliases, nil))
 }
 
 func ReverseDependents(cwd string, allFiles []string, changedFiles map[string]bool) map[string]bool {
@@ -182,31 +176,23 @@ func ReverseDependents(cwd string, allFiles []string, changedFiles map[string]bo
 	return affected
 }
 
-func buildDepGraphFromImports(cwd string, files []string, aliases map[string][]string, preExtracted map[string][]ExtractedImport) *DepGraph {
+func buildDepGraph(cwd string, files []string, preExtracted map[string][]ExtractedImport, resolver importResolver) *DepGraph {
+	if len(resolver.roots) > 0 {
+		resolver.cwd = cwd
+	}
 	modPrefix := loadGoModulePrefix(cwd)
 	modSlash := ""
 	if modPrefix != "" {
 		modSlash = modPrefix + "/"
 	}
 
-	fileSet := make(map[string]bool, len(files))
 	var dirFiles map[string][]string
 	if modSlash != "" {
 		dirFiles = make(map[string][]string)
-	}
-
-	for _, f := range files {
-		norm := f
-		if os.PathSeparator != '/' {
-			norm = filepath.ToSlash(f)
-		}
-		fileSet[norm] = true
-		if dirFiles != nil {
-			d := filepath.Dir(norm)
-			if os.PathSeparator != '/' {
-				d = filepath.ToSlash(d)
-			}
-			dirFiles[d] = append(dirFiles[d], norm)
+		for _, file := range files {
+			norm := filepath.ToSlash(file)
+			dir := path.Dir(norm)
+			dirFiles[dir] = append(dirFiles[dir], norm)
 		}
 	}
 
@@ -252,19 +238,13 @@ func buildDepGraphFromImports(cwd string, files []string, aliases map[string][]s
 				continue
 			}
 
-			resolvedList := resolveSpecifierPaths(norm, imp.Specifier, aliases)
-			matched := false
-			for _, resolved := range resolvedList {
-				if target := matchExistingFile(resolved, fileSet); target != "" && target != norm {
-					if !seenEdge[target] {
-						seenEdge[target] = true
-						g.Edges[norm] = append(g.Edges[norm], target)
-					}
-					matched = true
-					break
+			target := resolver.target(norm, imp.Specifier)
+			if target != "" && target != norm {
+				if !seenEdge[target] {
+					seenEdge[target] = true
+					g.Edges[norm] = append(g.Edges[norm], target)
 				}
-			}
-			if !matched && !seenEdge[imp.Specifier] {
+			} else if !seenEdge[imp.Specifier] {
 				seenEdge[imp.Specifier] = true
 				g.Edges[norm] = append(g.Edges[norm], imp.Specifier)
 			}
@@ -273,7 +253,8 @@ func buildDepGraphFromImports(cwd string, files []string, aliases map[string][]s
 	return g
 }
 
-func checkEntrypointBoundariesFromImports(files []string, aliases map[string][]string, entrypoints []string, preExtracted map[string][]ExtractedImport) []ir.Finding {
+func checkEntrypointBoundariesFromImports(cwd string, files []string, entrypoints []string, preExtracted map[string][]ExtractedImport, resolver importResolver) []ir.Finding {
+	resolver.cwd = cwd
 	type modRule struct {
 		dir        string
 		entrypoint string
@@ -300,24 +281,29 @@ func checkEntrypointBoundariesFromImports(files []string, aliases map[string][]s
 			continue
 		}
 		for _, imp := range imps {
-			resolvedList := resolveSpecifierPaths(norm, imp.Specifier, aliases)
+			target := resolver.target(norm, imp.Specifier)
+			paths := []string{target}
+			if target == "" {
+				paths = resolveSpecifierPaths(norm, imp.Specifier, resolver.aliases)
+			}
 			for _, m := range mods {
 				if norm == m.entrypoint || strings.HasPrefix(norm, m.dir+"/") {
 					continue
 				}
-				for _, resolved := range resolvedList {
-					if strings.HasPrefix(resolved, m.dir+"/") {
-						resNoExt := strings.TrimSuffix(resolved, filepath.Ext(resolved))
-						if resolved != m.entrypoint && resNoExt != m.epNoExt && resolved != m.dir {
-							findings = append(findings, ir.Finding{
-								File:    norm,
-								Line:    imp.Line,
-								Message: fmt.Sprintf("Direct internal import %q bypasses module entrypoint %q", imp.Specifier, m.entrypoint),
-								Snippet: imp.snippetOrSpec(),
-							})
-							break
-						}
+				for _, resolved := range paths {
+					if !strings.HasPrefix(resolved, m.dir+"/") || resolved == m.entrypoint {
+						continue
 					}
+					if target == "" && strings.TrimSuffix(resolved, filepath.Ext(resolved)) == m.epNoExt {
+						continue
+					}
+					findings = append(findings, ir.Finding{
+						File:    norm,
+						Line:    imp.Line,
+						Message: fmt.Sprintf("Direct internal import %q bypasses module entrypoint %q", imp.Specifier, m.entrypoint),
+						Snippet: imp.snippetOrSpec(),
+					})
+					break
 				}
 			}
 		}
@@ -409,72 +395,6 @@ func loadGoModulePrefix(cwd string) string {
 		line = strings.TrimSpace(line)
 		if strings.HasPrefix(line, "module ") {
 			return strings.TrimSpace(strings.TrimPrefix(line, "module "))
-		}
-	}
-	return ""
-}
-
-func resolveSpecifierPaths(fromFile, spec string, aliases map[string][]string) []string {
-	if strings.HasPrefix(spec, ".") {
-		dir := filepath.Dir(fromFile)
-		joined := filepath.Clean(filepath.Join(dir, spec))
-		if os.PathSeparator != '/' {
-			joined = filepath.ToSlash(joined)
-		}
-		return []string{joined}
-	}
-	if len(aliases) > 0 {
-		var out []string
-		for k, vs := range aliases {
-			if strings.HasPrefix(spec, k) {
-				suffix := strings.TrimPrefix(spec, k)
-				for _, v := range vs {
-					out = append(out, filepath.ToSlash(filepath.Clean(v+suffix)))
-				}
-			}
-		}
-		if len(out) > 0 {
-			return out
-		}
-	}
-
-	if strings.HasPrefix(spec, "crate::") {
-		p := "src/" + strings.ReplaceAll(strings.TrimPrefix(spec, "crate::"), "::", "/")
-		return []string{p, spec}
-	}
-
-	if !strings.Contains(spec, "/") && strings.Contains(spec, ".") {
-		p := strings.ReplaceAll(spec, ".", "/")
-		return []string{p, spec}
-	}
-	return []string{spec}
-}
-
-func matchExistingFile(resolved string, fileSet map[string]bool) string {
-	if fileSet[resolved] {
-		return resolved
-	}
-
-	switch {
-	case strings.HasSuffix(resolved, ".js"):
-		stem := strings.TrimSuffix(resolved, ".js")
-		for _, ext := range []string{".ts", ".tsx", ".jsx"} {
-			if fileSet[stem+ext] {
-				return stem + ext
-			}
-		}
-	case strings.HasSuffix(resolved, ".mjs"):
-		if stem := strings.TrimSuffix(resolved, ".mjs"); fileSet[stem+".mts"] {
-			return stem + ".mts"
-		}
-	case strings.HasSuffix(resolved, ".cjs"):
-		if stem := strings.TrimSuffix(resolved, ".cjs"); fileSet[stem+".cts"] {
-			return stem + ".cts"
-		}
-	}
-	for _, ext := range resolveExtensions {
-		if fileSet[resolved+ext] {
-			return resolved + ext
 		}
 	}
 	return ""

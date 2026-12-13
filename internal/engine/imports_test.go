@@ -74,6 +74,10 @@ func TestRunImportCheckBoundariesAndGraph(t *testing.T) {
 	if allowEmptyRes.Status != ir.StatusPass {
 		t.Errorf("expected allow-empty PASS, got %s", allowEmptyRes.Status)
 	}
+	invalid := ir.RawBlock{Flags: []string{"allow-empty"}, Fields: map[string][]string{"match": {"["}}}
+	if res := RunImportCheck(dir, invalid, nil, ir.GuaranteeStatic); res.Status != ir.StatusError {
+		t.Errorf("expected invalid matcher ERROR without files, got %s", res.Status)
+	}
 }
 
 func TestImportSnippetAllowAndForbid(t *testing.T) {
@@ -83,6 +87,48 @@ func TestImportSnippetAllowAndForbid(t *testing.T) {
 	}
 	if findings := TestImportSnippet(blk, "import \"os/exec\"\n"); len(findings) != 1 {
 		t.Fatalf("expected disallowed import to fail, got %+v", findings)
+	}
+}
+
+func TestRunImportCheckAncestorWalkRootAndCustomSyntax(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "core/src/a.rs"), "use crate::b;\n")
+	writeFile(t, filepath.Join(dir, "core/src/b.rs"), "use crate::a;\n")
+	writeFile(t, filepath.Join(dir, "pkg/src/main.c"), "#include \"sub/helper.h\"\n")
+	writeFile(t, filepath.Join(dir, "pkg/include/sub/helper.h"), "#include \"main.c\"\n")
+
+	rustCycle := RunImportCheck(dir, ir.RawBlock{Name: "rust-cycles", Fields: map[string][]string{"no-cycles": {"true"}}}, []string{"core/src/a.rs", "core/src/b.rs"}, ir.GuaranteeStatic)
+	if rustCycle.Status != ir.StatusFail {
+		t.Errorf("expected rust workspace no-cycles FAIL, got %s", rustCycle.Status)
+	}
+
+	rootCycle := RunImportCheck(dir, ir.RawBlock{Name: "c-cycles", Fields: map[string][]string{"no-cycles": {"true"}, "root": {"pkg/include, pkg/src"}}}, []string{"pkg/src/main.c", "pkg/include/sub/helper.h"}, ir.GuaranteeStatic)
+	if rootCycle.Status != ir.StatusFail {
+		t.Errorf("expected explicit root no-cycles FAIL, got %s", rootCycle.Status)
+	}
+
+	writeFile(t, filepath.Join(dir, "gopkg/a.go"), "package gopkg\nimport \"errors\"\n")
+	writeFile(t, filepath.Join(dir, "gopkg/errors.go"), "package gopkg\nimport \"fmt\"\n")
+	g := BuildDepGraph(dir, []string{"gopkg/a.go", "gopkg/errors.go"}, nil)
+	for _, e := range g.Edges["gopkg/a.go"] {
+		if e == "gopkg/errors.go" {
+			t.Errorf("bare import \"errors\" must not resolve to sibling errors.go")
+		}
+	}
+
+	writeFile(t, filepath.Join(dir, "core/src/grouped.rs"), "use std::ffi::{CStr, CString};\n")
+	syn := ir.RawBlock{
+		Name:   "rust-grouped",
+		Fields: map[string][]string{"match": {`/\buse\s+([a-zA-Z0-9_:]+)::\{/`}},
+	}
+	rule := ir.RawBlock{
+		Name:   "no-ffi",
+		Fields: map[string][]string{"forbid-import": {"std::ffi"}, "import-syntax": {"rust-grouped"}},
+	}
+	opts := ImportCheckOptions{Syntaxes: map[string]ir.RawBlock{"rust-grouped": syn}}
+	res := RunImportCheckWithOptions(dir, rule, []string{"core/src/grouped.rs"}, ir.GuaranteeStatic, opts)
+	if res.Status != ir.StatusFail {
+		t.Errorf("expected custom import-syntax FAIL on grouped Rust use, got %s", res.Status)
 	}
 }
 

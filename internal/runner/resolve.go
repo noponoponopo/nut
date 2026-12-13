@@ -31,6 +31,7 @@ type SpecContext struct {
 	Spec           ir.NutSpec
 	Defines        map[string]*ResolvedDefine
 	Engines        map[string]ir.RawBlock
+	ImportSyntaxes map[string]ir.RawBlock
 	Exceptions     []ir.RawBlock
 	Tools          map[string]ir.RawBlock
 	Workflows      map[string]ir.RawBlock
@@ -58,6 +59,7 @@ func BuildSpecContext(cwd string, spec ir.NutSpec) (*SpecContext, error) {
 	blocksByName := make(map[string]ir.RawBlock, len(spec.Blocks))
 	var rawDefines map[string]ir.RawBlock
 	var engines map[string]ir.RawBlock
+	var importSyntaxes map[string]ir.RawBlock
 	var tools map[string]ir.RawBlock
 	var workflows map[string]ir.RawBlock
 	var exceptions []ir.RawBlock
@@ -82,6 +84,11 @@ func BuildSpecContext(cwd string, spec ir.NutSpec) (*SpecContext, error) {
 					engines = make(map[string]ir.RawBlock)
 				}
 				engines[strings.ToLower(b.Name)] = b
+			} else if b.Keyword == "import-syntax" {
+				if importSyntaxes == nil {
+					importSyntaxes = make(map[string]ir.RawBlock)
+				}
+				importSyntaxes[strings.ToLower(b.Name)] = b
 			} else {
 				if rawDefines == nil {
 					rawDefines = make(map[string]ir.RawBlock)
@@ -227,6 +234,7 @@ func BuildSpecContext(cwd string, spec ir.NutSpec) (*SpecContext, error) {
 		Spec:           spec,
 		Defines:        defines,
 		Engines:        engines,
+		ImportSyntaxes: importSyntaxes,
 		Exceptions:     exceptions,
 		Tools:          tools,
 		Workflows:      workflows,

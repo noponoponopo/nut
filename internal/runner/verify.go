@@ -413,7 +413,7 @@ func executeSingleVerification(ctx *SpecContext, b ir.RawBlock, globalEnv map[st
 
 		cacheKey := ""
 		if !ctx.NoCache && isPureEngine(eng) && len(files) > 0 {
-			cacheKey = computePureCacheKeyWithRunCache(runCache, ctx.Cwd, b, eng, files)
+			cacheKey = computePureCacheKeyWithRunCache(runCache, ctx.Cwd, b, eng, files, ctx.ImportSyntaxes)
 			if cached, ok := LoadCachedCheck(ctx.Cwd, cacheKey); ok {
 				return ApplyExceptionsAndBaseline(ctx, *cached, b, vb, now)
 			}
@@ -425,7 +425,7 @@ func executeSingleVerification(ctx *SpecContext, b ir.RawBlock, globalEnv map[st
 		case "adapter:semgrep":
 			res = engine.RunSemgrepCheck(ctx.Cwd, b, files, guarantee)
 		case "builtin:imports":
-			res = engine.RunImportCheck(ctx.Cwd, b, files, guarantee)
+			res = engine.RunImportCheckWithOptions(ctx.Cwd, b, files, guarantee, engine.ImportCheckOptions{Syntaxes: ctx.ImportSyntaxes})
 		case "builtin:fs":
 			res = engine.RunFSCheck(ctx.Cwd, b, files, guarantee)
 		case "builtin:docs":

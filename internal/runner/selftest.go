@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -70,9 +71,12 @@ func RunSelfTests(ctx *SpecContext) []ir.CheckResult {
 					findings = []ir.Finding{{File: "<example>", Message: "Enforce example content differs from spec"}}
 				}
 			case eng == "builtin:imports":
-				findings = engine.TestImportSnippet(targetRule, b.Body)
+				if virtualFile == "" {
+					virtualFile = "snippet.txt"
+				}
+				findings, err = runMultiFileSelfTest(ctx, targetRule, eng, map[string]string{virtualFile: b.Body}, globalEnv)
 			case eng == "builtin:pattern":
-				findings, err = engine.TestPatternSnippet(targetRule, b.Body)
+				findings, err = engine.TestPatternSnippet(targetRule, virtualFile, b.Body)
 			case eng == "builtin:structured":
 				findings, err = engine.TestStructuredSnippet(targetRule, b.Body)
 			case eng == "builtin:fs":
@@ -235,6 +239,9 @@ func runMultiFileSelfTest(ctx *SpecContext, rule ir.RawBlock, eng string, files 
 
 	relPaths := make([]string, 0, len(files))
 	for rel, content := range files {
+		if !filepath.IsLocal(rel) {
+			return nil, fmt.Errorf("invalid example file path %q", rel)
+		}
 		clean := filepath.ToSlash(filepath.Clean(rel))
 		full := filepath.Join(tmpDir, clean)
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
@@ -245,10 +252,14 @@ func runMultiFileSelfTest(ctx *SpecContext, rule ir.RawBlock, eng string, files 
 		}
 		relPaths = append(relPaths, clean)
 	}
+	sort.Strings(relPaths)
 
 	switch {
 	case eng == "builtin:imports":
-		res := engine.RunImportCheck(tmpDir, rule, relPaths, ir.GuaranteeStatic)
+		res := engine.RunImportCheckWithOptions(tmpDir, rule, relPaths, ir.GuaranteeStatic, engine.ImportCheckOptions{Syntaxes: ctx.ImportSyntaxes})
+		if res.Status == ir.StatusError {
+			return nil, fmt.Errorf("%s", res.Summary)
+		}
 		return res.Evidence.Findings, nil
 	case eng == "builtin:pattern":
 		res := engine.RunPatternCheck(tmpDir, rule, relPaths, ir.GuaranteeStatic)

@@ -17,6 +17,12 @@ type compiledMatcher struct {
 	re      *regexp.Regexp
 }
 
+type commentSyntax struct {
+	blockStar  bool
+	lineTokens []string
+	checkPre   bool
+}
+
 func RunPatternCheck(cwd string, block ir.RawBlock, files []string, guarantee ir.GuaranteeLevel) ir.CheckResult {
 	start := time.Now()
 	allowEmpty := block.HasFlag("allow-empty")
@@ -63,6 +69,7 @@ func RunPatternCheck(cwd string, block ir.RawBlock, files []string, guarantee ir
 	multiline := block.HasFlag("multiline")
 	ignoreComments := block.HasFlag("ignore-comments")
 	ignoreStrings := block.HasFlag("ignore-strings")
+	commentRules := splitImportRules(block.Fields["comment-syntax"])
 	remediation := block.Field("remediation")
 
 	var findings []ir.Finding
@@ -79,7 +86,8 @@ func RunPatternCheck(cwd string, block ir.RawBlock, files []string, guarantee ir
 		if len(forbid) == 0 && len(require) == 0 {
 			continue
 		}
-		text := preprocessPatternText(string(data), ignoreComments, ignoreStrings)
+		cs := resolveCommentSyntax(rel, commentRules)
+		text := preprocessPatternTextWithSyntax(string(data), ignoreComments, ignoreStrings, cs)
 		findings = append(findings, scanForbidden(rel, text, forbid, multiline, remediation)...)
 		findings = append(findings, scanRequired(rel, text, require, remediation)...)
 	}
@@ -108,16 +116,20 @@ func RunPatternCheck(cwd string, block ir.RawBlock, files []string, guarantee ir
 	}
 }
 
-func TestPatternSnippet(block ir.RawBlock, snippet string) ([]ir.Finding, error) {
+func TestPatternSnippet(block ir.RawBlock, file, snippet string) ([]ir.Finding, error) {
 	forbid, require, err := collectMatchers(block)
 	if err != nil {
 		return nil, err
 	}
-	text := preprocessPatternText(snippet, block.HasFlag("ignore-comments"), block.HasFlag("ignore-strings"))
+	if file == "" {
+		file = "<example>"
+	}
+	cs := resolveCommentSyntax(file, splitImportRules(block.Fields["comment-syntax"]))
+	text := preprocessPatternTextWithSyntax(snippet, block.HasFlag("ignore-comments"), block.HasFlag("ignore-strings"), cs)
 	remediation := block.Field("remediation")
-	out := scanForbidden("<example>", text, forbid, block.HasFlag("multiline"), remediation)
+	out := scanForbidden(file, text, forbid, block.HasFlag("multiline"), remediation)
 	if len(require) > 0 {
-		out = append(out, scanRequired("<example>", text, require, remediation)...)
+		out = append(out, scanRequired(file, text, require, remediation)...)
 	}
 	return out, nil
 }
@@ -246,7 +258,45 @@ func isHashPreprocessor(rest string) bool {
 	return false
 }
 
-func preprocessPatternText(text string, ignoreComments, ignoreStrings bool) string {
+func resolveCommentSyntax(rel string, explicit []string) commentSyntax {
+	if len(explicit) > 0 {
+		var cs commentSyntax
+		for _, tok := range explicit {
+			t := strings.TrimSpace(tok)
+			if t == "" || strings.EqualFold(t, "none") {
+				continue
+			}
+			if t == "/* */" || t == "/**/" || t == "/*" {
+				cs.blockStar = true
+				continue
+			}
+			cs.lineTokens = append(cs.lineTokens, t)
+		}
+		return cs
+	}
+	ext := strings.ToLower(filepath.Ext(rel))
+	base := strings.ToLower(filepath.Base(rel))
+	switch ext {
+	case ".rs", ".swift", ".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".m", ".mm",
+		".go", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts",
+		".java", ".kt", ".kts", ".cs", ".dart", ".scala", ".zig", ".v":
+		return commentSyntax{blockStar: true, lineTokens: []string{"//"}}
+	case ".php":
+		return commentSyntax{blockStar: true, lineTokens: []string{"//", "#"}}
+	case ".py", ".rb", ".sh", ".bash", ".zsh", ".yml", ".yaml", ".toml", ".ini", ".env", ".pl", ".r", ".ex", ".exs", ".tf", ".hcl":
+		return commentSyntax{lineTokens: []string{"#"}}
+	case ".sql":
+		return commentSyntax{blockStar: true, lineTokens: []string{"--"}}
+	case ".lua", ".hs", ".elm", ".ada":
+		return commentSyntax{lineTokens: []string{"--"}}
+	}
+	if base == "dockerfile" || base == "makefile" || base == "gemfile" || base == "rakefile" {
+		return commentSyntax{lineTokens: []string{"#"}}
+	}
+	return commentSyntax{blockStar: true, lineTokens: []string{"//", "#"}, checkPre: true}
+}
+
+func preprocessPatternTextWithSyntax(text string, ignoreComments, ignoreStrings bool, cs commentSyntax) string {
 	if !ignoreComments && !ignoreStrings {
 		return text
 	}
@@ -316,7 +366,7 @@ func preprocessPatternText(text string, ignoreComments, ignoreStrings bool) stri
 			}
 			continue
 		}
-		if ignoreComments && i+1 < n && text[i] == '/' && text[i+1] == '*' {
+		if ignoreComments && cs.blockStar && i+1 < n && text[i] == '/' && text[i+1] == '*' {
 			b.WriteString("  ")
 			i += 2
 			for i < n {
@@ -334,17 +384,7 @@ func preprocessPatternText(text string, ignoreComments, ignoreStrings bool) stri
 			}
 			continue
 		}
-		if ignoreComments && i+1 < n && text[i] == '/' && text[i+1] == '/' {
-			for i < n && text[i] != '\n' {
-				b.WriteByte(' ')
-				i++
-			}
-			if i < n {
-				b.WriteByte('\n')
-			}
-			continue
-		}
-		if ignoreComments && text[i] == '#' && !isHashPreprocessor(text[i:]) {
+		if ignoreComments && matchLineCommentPrefix(text[i:], cs) {
 			for i < n && text[i] != '\n' {
 				b.WriteByte(' ')
 				i++
@@ -357,6 +397,18 @@ func preprocessPatternText(text string, ignoreComments, ignoreStrings bool) stri
 		b.WriteByte(text[i])
 	}
 	return b.String()
+}
+
+func matchLineCommentPrefix(rest string, cs commentSyntax) bool {
+	for _, tok := range cs.lineTokens {
+		if strings.HasPrefix(rest, tok) {
+			if tok == "#" && cs.checkPre && isHashPreprocessor(rest) {
+				return false
+			}
+			return true
+		}
+	}
+	return false
 }
 
 func scanForbidden(file, text string, matchers []compiledMatcher, multiline bool, remediation string) []ir.Finding {

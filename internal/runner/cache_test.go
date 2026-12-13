@@ -3,6 +3,7 @@ package runner
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -51,6 +52,82 @@ func TestCacheInvalidatesOnSchemaAndPairChange(t *testing.T) {
 	}
 }
 
+func TestCacheInvalidatesOnImportSyntaxChange(t *testing.T) {
+	tmp := t.TempDir()
+	mustWrite(t, filepath.Join(tmp, "src/a.rs"), "use std::ffi::{CStr, CString};\n")
+
+	run := func(syntax string) ir.CheckResult {
+		md := "```nut import-syntax grouped\n" + syntax + "\n```\n" +
+			"```nut rule no-ffi in src/a.rs\nforbid import: std::ffi\n```\n"
+		ctx, err := BuildSpecContext(tmp, parser.ParseMarkdown("SPEC.md", md))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return RunVerifications(ctx, nil)[0]
+	}
+
+	grouped := `/\buse\s+([a-zA-Z0-9_:]+)::\{/`
+	if check := run(grouped); check.Status != ir.StatusFail || check.Cached {
+		t.Fatalf("expected initial uncached FAIL, got %+v", check)
+	}
+	if check := run(grouped); check.Status != ir.StatusFail || !check.Cached {
+		t.Fatalf("unchanged import-syntax should reuse cached result: %+v", check)
+	}
+	if check := run(`/\bnever\s+(\w+)/`); check.Status != ir.StatusPass || check.Cached {
+		t.Fatalf("changed import-syntax should invalidate cache and pass: %+v", check)
+	}
+	for range 2 {
+		if check := run("run: echo std::ffi"); check.Status != ir.StatusFail || check.Cached {
+			t.Fatalf("import-syntax with run: must not be cached: %+v", check)
+		}
+	}
+}
+
+func TestImportSyntaxCommandExamples(t *testing.T) {
+	cmd := "cat {{file}} >/dev/null && cat {{rel}}"
+	if runtime.GOOS == "windows" {
+		cmd = "type {{file}} >NUL && type {{rel}}"
+	}
+	for _, tc := range []struct {
+		command string
+		want    ir.Status
+	}{
+		{cmd, ir.StatusPass},
+		{"exit 7", ir.StatusError},
+	} {
+		md := "```nut import-syntax read-example\nrun: " + tc.command + "\n```\n" +
+			"```nut rule no-module\nforbid import: example/module\n```\n" +
+			"```nut example fail no-module\nfile: folder/with %PATH% & space.txt\nexample/module\n```\n"
+		ctx, err := BuildSpecContext(t.TempDir(), parser.ParseMarkdown("SPEC.md", md))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if check := RunSelfTests(ctx)[0]; check.Status != tc.want {
+			t.Fatalf("%q: expected %s, got %+v", tc.command, tc.want, check)
+		}
+	}
+}
+
+func TestImportResolutionTracksFilesOutsideScope(t *testing.T) {
+	dir := t.TempDir()
+	mustWrite(t, filepath.Join(dir, "app/main.ts"), "import \"pkg/private\";\n")
+	mustWrite(t, filepath.Join(dir, "app/pkg/private.ts"), "import \"../main\";\n")
+	md := "```nut rule public-api in app/**/*.ts\nroot: lib\nentrypoint: lib/pkg/index.ts\n```\n" +
+		"```nut rule acyclic in app/**/*.ts\nroot: lib\nno-cycles: true\n```\n"
+	ctx, err := BuildSpecContext(dir, parser.ParseMarkdown("SPEC.md", md))
+	if err != nil {
+		t.Fatal(err)
+	}
+	checks := RunVerifications(ctx, nil)
+	if findCheck(checks, "public-api").Status != ir.StatusPass || findCheck(checks, "acyclic").Status != ir.StatusFail {
+		t.Fatalf("expected fallback to the cyclic app module: %+v", checks)
+	}
+	mustWrite(t, filepath.Join(dir, "lib/pkg/private/index.vue"), "export const helper = 1;\n")
+	checks = RunVerifications(ctx, nil)
+	if findCheck(checks, "public-api").Status != ir.StatusFail || findCheck(checks, "acyclic").Status != ir.StatusPass {
+		t.Fatalf("expected the newly resolvable private lib module to take precedence: %+v", checks)
+	}
+}
 func TestSetOpsValidateUnverifiedAndWeaveNonDestructive(t *testing.T) {
 	tmp := t.TempDir()
 	mustWrite(t, filepath.Join(tmp, "pkg/a.go"), "package pkg\n")

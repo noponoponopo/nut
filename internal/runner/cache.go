@@ -73,7 +73,7 @@ func ComputeSpecHash(spec ir.NutSpec) string {
 }
 
 func ComputePureCacheKey(cwd string, block ir.RawBlock, eng string, files []string) string {
-	return computePureCacheKeyWithRunCache(nil, cwd, block, eng, files)
+	return computePureCacheKeyWithRunCache(nil, cwd, block, eng, files, nil)
 }
 
 func LoadCachedCheck(cwd, key string) (*ir.CheckResult, bool) {
@@ -296,7 +296,7 @@ func (rc *runHashCache) importConfigs() []string {
 	return rc.importCfg
 }
 
-func computePureCacheKeyWithRunCache(rc *runHashCache, cwd string, block ir.RawBlock, eng string, files []string) string {
+func computePureCacheKeyWithRunCache(rc *runHashCache, cwd string, block ir.RawBlock, eng string, files []string, importSyntaxes map[string]ir.RawBlock) string {
 	h := sha256.New()
 	writeHashString(h, ir.ResolvedVersion())
 	writeHashString(h, eng)
@@ -312,6 +312,20 @@ func computePureCacheKeyWithRunCache(rc *runHashCache, cwd string, block ir.RawB
 	}
 	var cfgs []string
 	if eng == "builtin:imports" {
+		if block.Field("root") != "" || block.Field("entrypoint") != "" || block.Field("forbid-internal-import") != "" {
+			return ""
+		}
+		names := make([]string, 0, len(importSyntaxes))
+		for name, sb := range importSyntaxes {
+			if sb.Field("run") != "" || sb.Field("cmd") != "" || sb.Field("command") != "" {
+				return ""
+			}
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		for _, name := range names {
+			hashRawBlockForCache(h, importSyntaxes[name])
+		}
 		if rc != nil {
 			cfgs = rc.importConfigs()
 		} else {

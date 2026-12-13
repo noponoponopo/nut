@@ -74,6 +74,7 @@
 ```nut include
 specs/perf.nut
 specs/conventions.nut
+specs/analysis.nut
 ```
 
 ## 1. プロダクト定義と設計思想
@@ -155,7 +156,9 @@ specs/conventions.nut
 - **多言語 Import / 依存グラフ（`builtin:imports`）**:
   - ブロックコメント・行コメント・生文字列を除去した上で、複数行 `import`・動的 `import()` を含む多言語の依存を抽出する。
   - `tsconfig.json` の `paths` エイリアスや相対パスを正規化し、`no-cycles: true`（循環依存禁止）、`forbid-transitive-import:`（推移的依存禁止）、`entrypoint:`（公開エントリポイント以外への内部直 import 禁止）を検査できる。
-- **パターン検査（`builtin:pattern`）**: `multiline: true` による複数行パターン禁止、`ignore-comments: true` / `ignore-strings: true` による誤検出回避をサポートする。
+  - 非相対 import は `root:`（カンマ区切り）配下、続いて import 元ファイルの祖先ディレクトリを順に探索する。Rust の `crate::` は祖先探索の代わりにクレートルートから解決する。`index` / `mod` / `__init__` はディレクトリ import として扱う。
+  - `nut import-syntax <name>` ブロックで追加の抽出規則を定義できる。本文行・`match:` / `regex:` / `pattern:` は第 1 キャプチャを specifier とする正規表現（`/re/flags` 形式可）、`run:` は `{{file}}` / `{{rel}}` を引用済みのパス引数に置換して実行し、stdout の各行を specifier とする。検査ブロックは `import-syntax:` で参照先を選び、未指定時は定義済みの全 import-syntax を適用する。検査ブロック自身の `match:` / `regex:` も追加規則になる。
+- **パターン検査（`builtin:pattern`）**: `multiline: true` による複数行パターン禁止、`ignore-comments: true` / `ignore-strings: true` による誤検出回避をサポートする。コメント記法は拡張子から決まり、`comment-syntax:`（例: `--, /* */`、`none`）で上書きできる。
 - **AST 検査（`adapter:ast-grep`）**: 単一 `pattern:` に加え、`rule-file:` / `config:` による YAML ルール実行と、`mode: require`（1件以上のマッチを必須化）をサポートする。
 - **多形式構造化検査（`builtin:structured`）**: JSON / **JSONC**（コメント・末尾カンマ許容）/ **YAML** / **TOML** / **INI / `.env`** / **CSV** に対応。配列ワイルドカード（`items.*.id`）、長さ比較（`items.# >= 1`）、包含チェック（`tags contains x`）、簡易 JSON Schema（`schema:`）検証をサポートする。
 - **ファイル・ディレクトリ構造検査（`builtin:fs`）**: 命名規則（`naming: kebab-case|snake_case|camelCase|PascalCase|/regex/`）、ペアリング必須（`pair: *.go -> *_test.go`）、バイナリ禁止（`forbid-binary: true`）、改行コード（`line-ending: lf|crlf`）、末尾改行（`final-newline: true`）、BOM 禁止（`no-bom: true`）、パーミッション（`mode: 0644`）を検査できる。
